@@ -221,9 +221,10 @@
                                             </tr>
 
                                             <tr>
-                                                <td class="column_RightBold"><span class="required-label">Date :</span></td>
+                                                <td class="column_RightBold" style="vertical-align: top; padding-top: 5px;"><span class="required-label">Date :</span></td>
                                                 <td class="column_Left">
-                                                    <asp:TextBox ID="txtSellectDateCons" runat="server" CssClass="txtbox_Var0"  ></asp:TextBox>
+                                                    <asp:TextBox ID="txtSellectDateCons" runat="server" CssClass="txtbox_Var0" AutoPostBack="true" OnTextChanged="txtSellectDateCons_TextChanged"></asp:TextBox>
+                                                    <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
                                                     <cc1:CalendarExtender ID="CalendarExtender8" runat="server"
                                                         TargetControlID="txtSellectDateCons" PopupButtonID="txtSellectDateCons">
                                                     </cc1:CalendarExtender>

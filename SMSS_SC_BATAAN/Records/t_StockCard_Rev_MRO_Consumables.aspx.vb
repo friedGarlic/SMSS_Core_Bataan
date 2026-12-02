@@ -151,6 +151,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
     End Sub
 
     Private Sub ClearItemDesc()
+        lblDateNote.Visible = False
         drpConsOthersName.Items.Clear()
 
         drpConsOthersName.Items.Insert(
@@ -163,9 +164,11 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
 
     Private Sub LoadItemDesc()
 
+        lblDateNote.Visible = False
+
         If ddGlAccount.SelectedValue Is Nothing OrElse
-       ddGlAccount.SelectedValue = "" OrElse
-       ddGlAccount.SelectedValue = "0" Then
+           ddGlAccount.SelectedValue = "" OrElse
+           ddGlAccount.SelectedValue = "0" Then
 
             ClearItemDesc()
             Exit Sub
@@ -263,6 +266,71 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
         End If
     End Sub
 
+
+    Private Sub CheckSuppliesLedger()
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(drpConsOthersName.SelectedValue) OrElse drpConsOthersName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpConsOthersName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+
+    Private Sub CheckSuppliesLedgerDate()
+
+        If String.IsNullOrEmpty(drpConsOthersName.SelectedValue) OrElse drpConsOthersName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim selectDateValue As Date
+
+        If Not Date.TryParse(txtSellectDateCons.Text, selectDateValue) Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpConsOthersName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            Exit Sub
+        End If
+
+        If IsDBNull(dtStock.Rows(0)("dDate")) Then
+            Exit Sub
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtStock.Rows(0)("dDate"))
+
+        If selectDateValue.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtSellectDateCons.Text = ledgerDate.ToString("MM/dd/yyyy")
+            Exit Sub
+        End If
+
+    End Sub
+
+
+    Protected Sub txtSellectDateCons_TextChanged(ByVal sender As Object, ByVal e As EventArgs)
+        CheckSuppliesLedgerDate()
+    End Sub
+
     Protected Sub DrpSubClass_SelectedIndexChanged(
     ByVal sender As Object,
     ByVal e As System.EventArgs
@@ -289,6 +357,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
 
     Protected Sub drpConsOthersName_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs)
         Session("Item_ID") = drpConsOthersName.SelectedValue
+        CheckSuppliesLedger()
         LoadLedger()
         loadUnit()
         loadwarehouse()
@@ -813,6 +882,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
             objDerived.Execute(sqlNonFood, CommandType.Text)
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesCons()
             MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully saved.")
 
@@ -1005,6 +1075,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Consumables
         )
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesCons()
             MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully updated.")
 

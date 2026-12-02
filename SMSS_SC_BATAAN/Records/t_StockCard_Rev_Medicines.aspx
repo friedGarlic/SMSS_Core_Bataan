@@ -287,10 +287,11 @@
                                                 </td>
                                             </tr>
 
-                                            <tr>
-                                                <td class="column_RightBold cellPad nowrap"><span class="required-label">Date :</span></td>
+                                           <tr>
+                                                <td class="column_RightBold cellPad nowrap" style="vertical-align: top; padding-top: 5px;"><span class="required-label">Date :</span></td>
                                                 <td class="column_Left cellPad">
-                                                    <asp:TextBox ID="txtSellectDate" runat="server" CssClass="txtbox_Var" Width="90%" ></asp:TextBox>
+                                                    <asp:TextBox ID="txtSellectDate" runat="server" CssClass="txtbox_Var" Width="90%" AutoPostBack="true" OnTextChanged="txtSellectDate_TextChanged"></asp:TextBox>
+                                                    <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
                                                     <cc1:CalendarExtender ID="CalendarExtender1" runat="server"
                                                         TargetControlID="txtSellectDate" PopupButtonID="txtSellectDate">
                                                     </cc1:CalendarExtender>

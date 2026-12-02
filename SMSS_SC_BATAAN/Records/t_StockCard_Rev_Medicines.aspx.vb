@@ -191,6 +191,7 @@ Partial Class Records_t_StockCard_Rev_Medicines
     End Sub
 
     Private Sub ClearGenericName()
+        lblDateNote.Visible = False
         drpGenericName.Items.Clear()
 
         drpGenericName.Items.Insert(
@@ -202,9 +203,12 @@ Partial Class Records_t_StockCard_Rev_Medicines
     End Sub
 
     Private Sub LoadGenericNames()
+
+        lblDateNote.Visible = False
+
         If ddGlAccount.SelectedValue Is Nothing OrElse
-           ddGlAccount.SelectedValue = "" OrElse
-           ddGlAccount.SelectedValue = "0" Then
+       ddGlAccount.SelectedValue = "" OrElse
+       ddGlAccount.SelectedValue = "0" Then
 
             ClearGenericName()
             Exit Sub
@@ -308,6 +312,69 @@ Partial Class Records_t_StockCard_Rev_Medicines
         End If
     End Sub
 
+
+    Private Sub CheckSuppliesLedger()
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(drpGenericName.SelectedValue) OrElse drpGenericName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpGenericName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+    Private Sub CheckSuppliesLedgerDate()
+
+        If String.IsNullOrEmpty(drpGenericName.SelectedValue) OrElse drpGenericName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim selectDateValue As Date
+
+        If Not Date.TryParse(txtSellectDate.Text, selectDateValue) Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpGenericName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            Exit Sub
+        End If
+
+        If IsDBNull(dtStock.Rows(0)("dDate")) Then
+            Exit Sub
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtStock.Rows(0)("dDate"))
+
+        If selectDateValue.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtSellectDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+            Exit Sub
+        End If
+
+    End Sub
+
+
+    Protected Sub txtSellectDate_TextChanged(ByVal sender As Object, ByVal e As EventArgs)
+        CheckSuppliesLedgerDate()
+    End Sub
     Public Sub LoadPPQ()
         If drpGenericName IsNot Nothing AndAlso drpGenericName.SelectedItem IsNot Nothing Then
             Dim itemId As String = drpGenericName.SelectedItem.Value
@@ -355,6 +422,7 @@ Partial Class Records_t_StockCard_Rev_Medicines
     End Sub
     Protected Sub drpGenericName_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs)
         Session("Item_ID") = drpGenericName.SelectedValue
+        CheckSuppliesLedger()
         LoadLedger()
         LoadPPQ()
 
@@ -804,8 +872,9 @@ Partial Class Records_t_StockCard_Rev_Medicines
             objDerived.Execute(sqlMedDtl, CommandType.Text)
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesMedicine()
-            MsgeBox.CreateMessageAlertInUpdatePanel(UpdatePanel1, "Transaction has been successfully updated.")
+            MsgeBox.CreateMessageAlertInUpdatePanel(UpdatePanel1, "Transaction has been successfully saved.")
 
         Catch ex As Exception
             MsgeBox.CreateMessageAlertInUpdatePanel(UpdatePanel1, ex.Message)
@@ -974,8 +1043,9 @@ Partial Class Records_t_StockCard_Rev_Medicines
         )
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesMedicine()
-            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully updated.")
+            MsgeBox.CreateMessageAlertInUpdatePanel(UpdatePanel1, "Transaction has been successfully updated.")
 
         Catch ex As Exception
             MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, ex.Message)
@@ -1030,6 +1100,8 @@ Partial Class Records_t_StockCard_Rev_Medicines
         ElseIf drpGenericName.Items.Count > 0 Then
             drpGenericName.SelectedIndex = 0
         End If
+
+        CheckSuppliesLedger()
 
         Dim unitIdStr As String = Convert.ToString(r("Unit_ID")).Trim()
         If drpUnit.Items.Count > 0 AndAlso unitIdStr <> "" AndAlso drpUnit.Items.FindByValue(unitIdStr) IsNot Nothing Then
