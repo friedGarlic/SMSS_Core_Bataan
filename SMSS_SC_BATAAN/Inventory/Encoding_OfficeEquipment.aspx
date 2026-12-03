@@ -19,10 +19,10 @@
             // For Safari
             return value;
         }
-        function NoOfYears(dateString) {
+       function NoOfYears(dateString, forceRecalculate) {
             var box = document.getElementById("ctl00_ContentPlaceHolder1_txtNoYears");
             if (!box) return;                                // safety: element not found
-            if (box.value && box.value.trim() !== "") return; // keep server value
+            if (!forceRecalculate && box.value && box.value.trim() !== "") return; // keep server value
 
             // Parse date safely: avoid locale ambiguity with MM/dd/yyyy
             var parts = (dateString || "").split(/[\/\-]/);   // expects MM/dd/yyyy
@@ -537,19 +537,22 @@
                                         <fieldset style="width: 90%;">
                                             <legend class="column_LeftBold">Acquisition :</legend>
                                             <table>
+
                                                 <tr>
-                                                    <td class="column_RightBold" style="width: 116px"><span class="required-label">Acquisition Date :</span>
+                                                    <td class="column_RightBold" style="width: 116px; vertical-align: top; padding-top: 5px;"><span class="required-label">Acquisition Date :</span>
                                                     </td>
-                                                    <td class="column_Left" style="width: 100px;">
+                                                    <td class="column_Left" style="width: 100px; vertical-align: top;">
                                                         <asp:Label ID="Label1" runat="server"></asp:Label>
-                                                        
+
                                                         <asp:TextBox ID="txtEAcqDate" runat="server" AutoPostBack="True" CssClass="txtbox_Var" Width="140px" OnTextChanged="txtEAcqDate_TextChanged" onchange="NoOfYears(this.value); __doPostBack(this.name, '');"  ></asp:TextBox>
                                                         <cc1:CalendarExtender ID="CalendarExtender1" runat="server" TargetControlID="txtEAcqDate" PopupButtonID="txtEAcqDate"></cc1:CalendarExtender>
 
-                                                        &nbsp;(MM/DD/YYYY)</td>
-                                                    <td class="column_RightBold">Market Value :
+                                                        &nbsp;(MM/DD/YYYY)
+                                                        <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
                                                     </td>
-                                                    <td class="column_Left">
+                                                    <td class="column_RightBold" style="vertical-align: top; padding-top: 5px;">Market Value :
+                                                    </td>
+                                                    <td class="column_Left" style="vertical-align: top;">
                                                         <asp:Label ID="Label3" runat="server"></asp:Label>
                                                         <asp:TextBox ID="txtEMarketValue" runat="server" AutoPostBack="True" CssClass="txtboxAmount" Onkeyup="javascript:this.value=Comma(this.value);" Onchange="this.value=formatCurrency(this.value);"></asp:TextBox>
 
@@ -557,6 +560,8 @@
 
 
                                                 </tr>
+
+
                                                 <tr>
 
                                                     <td class="column_RightBold" style="width: 116px"><span class="required-label">Acquisition Cost :</span>

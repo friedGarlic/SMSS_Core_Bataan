@@ -511,22 +511,26 @@ function NoOfYears(dateString) {
                                         <fieldset>
                                             <legend class="column_LeftBold">Acquisition :</legend>
                                             <table>
+
                                                 <tr>
-                                                    <td class="column_RightBold" style="width: 129px">
+                                                    <td class="column_RightBold" style="width: 129px; vertical-align: top; padding-top: 5px;">
                                                         <span class="required-label">Acquisition Date :</span>
-                                                     </td>
-                                                    <td class="column_Left" style="width:100px;">
+                                                    </td>
+                                                    <td class="column_Left" style="width:100px; vertical-align: top;">
                                                         <asp:Label ID="Label1" runat="server"></asp:Label>
                                                         <asp:TextBox ID="txtEAcqDate" runat="server" AutoPostBack="True" CssClass="txtbox_Var" Width="140" OnTextChanged="txtEAcqDate_TextChanged" onchange="NoOfYears(this.value); __doPostBack(this.name, '');"  ></asp:TextBox>
                                                         <cc1:CalendarExtender ID="CalendarExtender1" runat="server" TargetControlID="txtEAcqDate" PopupButtonID="txtEAcqDate"></cc1:CalendarExtender>
                                                         &nbsp;(MM/DD/YYYY)
-                                                     </td>
-                                                    <td class="column_RightBold">Market Value :</td>
-                                                    <td class="column_Left">
+                                                        <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
+                                                    </td>
+                                                    <td class="column_RightBold" style="vertical-align: top; padding-top: 5px;">Market Value :</td>
+                                                    <td class="column_Left" style="vertical-align: top;">
                                                         <asp:Label ID="Label3" runat="server"></asp:Label>
                                                         <asp:TextBox ID="txtEMarketValue"   AutoPostBack="True" runat="server" CssClass="txtbox_Var" Onkeyup="javascript:this.value=Comma(this.value);" Onchange="this.value=formatCurrency(this.value);"></asp:TextBox>
-                                                     </td>
-                                                 </tr>
+                                                    </td>
+                                                </tr>
+
+
                                                  <tr>
                                                     <td class="column_RightBold" style="width: 129px"><span class="required-label">Acquisition Cost :</span></td>
                                                     <td class="column_Left">

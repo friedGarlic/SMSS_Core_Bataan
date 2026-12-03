@@ -152,6 +152,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
         loadwarehouse()
     End Sub
     Private Sub ClearEquipmentName()
+        lblDateNote.Visible = False
         drpMROEquipmentName.Items.Clear()
 
         drpMROEquipmentName.Items.Insert(
@@ -165,9 +166,11 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
 
     Private Sub LoadEquipmentNames()
 
+        lblDateNote.Visible = False
+
         If ddGlAccount.SelectedValue Is Nothing OrElse
-       ddGlAccount.SelectedValue = "" OrElse
-       ddGlAccount.SelectedValue = "0" Then
+   ddGlAccount.SelectedValue = "" OrElse
+   ddGlAccount.SelectedValue = "0" Then
 
             ClearEquipmentName()
             Exit Sub
@@ -233,6 +236,74 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
         drpEquipmentWarehouse.DataBind()
     End Sub
 
+    Private Sub CheckSuppliesLedger()
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(drpMROEquipmentName.SelectedValue) OrElse drpMROEquipmentName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpMROEquipmentName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+
+    Private Sub CheckSuppliesLedgerDate()
+
+        If String.IsNullOrEmpty(drpMROEquipmentName.SelectedValue) OrElse drpMROEquipmentName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        Dim selectDateValue As Date
+
+        If Not Date.TryParse(txtEquipmentAcqDate.Text, selectDateValue) Then
+            Exit Sub
+        End If
+
+        Dim dtStock As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[sp_SuppliesLedger] '" & drpMROEquipmentName.SelectedValue & "'",
+        CommandType.Text
+         )
+
+        If dtStock Is Nothing OrElse dtStock.Rows.Count = 0 Then
+            Exit Sub
+        End If
+
+        If IsDBNull(dtStock.Rows(0)("dDate")) Then
+            Exit Sub
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtStock.Rows(0)("dDate"))
+
+        If selectDateValue.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtEquipmentAcqDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+
+            ScriptManager.RegisterStartupScript(Me.UpdatePanel1, Me.GetType(), "RefreshEquipmentNoOfYears",
+            "if (typeof NoOfYears === 'function') { var acqDate = document.getElementById('" & txtEquipmentAcqDate.ClientID & "'); if (acqDate) { NoOfYears(acqDate.value); } }", True)
+
+            Exit Sub
+        End If
+
+    End Sub
+
+    Protected Sub txtEquipmentAcqDate_TextChanged(ByVal sender As Object, ByVal e As EventArgs)
+        CheckSuppliesLedgerDate()
+    End Sub
+
+
     Public Sub LoadLedger()
         Dim dtStock As DataTable = objDerived.GetDataTable(
             "EXEC [AMS].[sp_SuppliesLedger] '" & drpMROEquipmentName.SelectedValue & "'",
@@ -279,6 +350,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
 
     Protected Sub drpMROEquipmentName_SelectedIndexChanged(ByVal sender As Object, ByVal e As EventArgs)
         Session("Item_ID") = drpMROEquipmentName.SelectedValue
+        CheckSuppliesLedger()
         LoadLedger()
         loadUnit()
         loadUsefulLife()
@@ -621,8 +693,9 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
             objDerived.Execute(sqlNonFood, CommandType.Text)
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesEquipment()
-            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully updated.")
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully saved.")
 
         Catch ex As Exception
             MsgeBox.CreateMessageAlertInUpdatePanel(UpdatePanel1, ex.Message)
@@ -806,6 +879,7 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
     )
 
             LoadLedger()
+            CheckSuppliesLedger()
             ClearTextBoxesEquipment()
             MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "Transaction has been successfully updated.")
 
@@ -857,6 +931,8 @@ Partial Class Records_t_StockCard_Rev_MRO_Equipment
         ElseIf drpMROEquipmentName.Items.Count > 0 Then
             drpMROEquipmentName.SelectedIndex = 0
         End If
+
+        CheckSuppliesLedger()
 
         Dim unitIdStr As String = Convert.ToString(r("NonFoodUnit")).Trim()
         If drpMROEquipmentUnit.Items.Count > 0 AndAlso unitIdStr <> "" AndAlso drpMROEquipmentUnit.Items.FindByValue(unitIdStr) IsNot Nothing Then

@@ -145,7 +145,7 @@ Partial Class filemaintenance_t_Department
                         .UserID = Session("@UserName")
                     End With
                     Dept.save
-                    Dim RC_ID As Long = objDerived.getvalue("select max(Office_id) from geobos.bos.m_office", commandtype.text)
+                    Dim RC_ID As Long = objDerived.GetValue("SELECT MAX(Office_ID) FROM LnkdSrvrBOSS.GEOBOS.BOS.m_Office", CommandType.Text)
                     'objDerived.GetValue("SELECT MAX(Office_ID) FROM BOS.m_Office", CommandType.Text)
 
                     ''== SAVE m_function
@@ -185,7 +185,16 @@ Partial Class filemaintenance_t_Department
 
             btnSave.Text = "SAVE OFFICE"
         Catch ex As Exception
-            msgbox(ex.message)
+            System.Diagnostics.Trace.TraceError("t_Department - btnSave_Click: " & ex.ToString())
+
+            Dim errorMessage As String = "Error saving office: " & ex.Message
+
+            ScriptManager.RegisterStartupScript(
+                Me.UpdatePanel1,
+                Me.GetType(),
+                "SaveOfficeError",
+                "alert(" & System.Web.HttpUtility.JavaScriptStringEncode(errorMessage, True) & ");",
+                True)
         End Try
     End Sub
 

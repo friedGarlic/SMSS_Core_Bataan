@@ -630,6 +630,8 @@ Partial Class Inventory_Encoding_Others
 
     Private Sub ClearItemDesc()
 
+        lblDateNote.Visible = False
+
         drpName.Items.Clear()
         drpName.Items.Insert(
         0,
@@ -708,9 +710,11 @@ Partial Class Inventory_Encoding_Others
 
     Private Sub LoadItemDesc()
 
+        lblDateNote.Visible = False
+
         If ddGlAccount.SelectedValue Is Nothing OrElse
-       ddGlAccount.SelectedValue = "" OrElse
-       ddGlAccount.SelectedValue = "0" Then
+   ddGlAccount.SelectedValue = "" OrElse
+   ddGlAccount.SelectedValue = "0" Then
 
             ClearItemDesc()
             Exit Sub
@@ -1093,8 +1097,12 @@ Partial Class Inventory_Encoding_Others
             dtAccount = objDerived.GetDataTable("Exec [AMS].[PropertyLedger] '" & hdnItemNo.Value & "'", CommandType.Text)
         End If
 
-        If dtAccount.Rows.Count < 10 Then
-            dtAccount.Merge(createdatatableledger(9 - dtAccount.Rows.Count))
+        CheckPropertyLedger(dtAccount)
+
+        If dtAccount IsNot Nothing Then
+            If dtAccount.Rows.Count < 10 Then
+                dtAccount.Merge(createdatatableledger(9 - dtAccount.Rows.Count))
+            End If
         End If
 
         grdLedger1.DataSource = dtAccount
@@ -1106,6 +1114,58 @@ Partial Class Inventory_Encoding_Others
 
 
         hdnGAId.Value = ddGlAccount.SelectedValue
+    End Sub
+
+    Private Function CheckPropertyLedgerDate(ByVal itemID As Integer, ByRef acqDate As DateTime) As Boolean
+
+        Dim dtAccount As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[PropertyLedger] '" & itemID & "'",
+        CommandType.Text
+         )
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            Return False
+        End If
+
+        If IsDBNull(dtAccount.Rows(0)("dDate")) Then
+            Return False
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtAccount.Rows(0)("dDate"))
+
+        If acqDate.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtEAcqDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+            acqDate = ledgerDate.Date
+
+            Return True
+        End If
+
+        Return False
+
+    End Function
+
+
+    Private Sub CheckPropertyLedger(ByVal dtAccount As DataTable)
+
+        lblDateNote.Visible = False
+
+        If mvEquipment.ActiveViewIndex <> 0 Then
+            Exit Sub
+        End If
+
+        If String.IsNullOrEmpty(drpName.SelectedValue) OrElse drpName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
     End Sub
 
     Public Function createdatatableledger(ByVal row As Integer) As DataTable
@@ -1456,8 +1516,6 @@ txtEMarketValue, txtNoYears, txtUsefulLife, txtSalvageValue, txtSpecification
             Exit Sub
         End If
 
-        Dim acqYear As Integer = acqDate.Year
-
         ' Resolve the selected Item_ID from the Name dropdown (drpName).
         Dim itemID As Integer = 0
         If Not Integer.TryParse(Convert.ToString(drpName.SelectedValue), itemID) Then
@@ -1467,6 +1525,10 @@ txtEMarketValue, txtNoYears, txtUsefulLife, txtSalvageValue, txtSpecification
         If itemID = 0 Then
             Exit Sub
         End If
+
+        Dim dateCorrected As Boolean = CheckPropertyLedgerDate(itemID, acqDate)
+
+        Dim acqYear As Integer = acqDate.Year
 
         ' Default to 0.00 — this is what the field shows when the year-specific
         ' value cannot be found (no row, no column, DBNull, or non-numeric).
@@ -1510,6 +1572,7 @@ txtEMarketValue, txtNoYears, txtUsefulLife, txtSalvageValue, txtSpecification
             Me,
             Me.GetType(),
             "RecalcDepreciationAfterDateChange_Others",
+            If(dateCorrected, "if (typeof NoOfYears === 'function') { NoOfYears(document.getElementById('" & txtEAcqDate.ClientID & "').value); } ", String.Empty) &
             "if (typeof getSalVal === 'function') { getSalVal(); } " &
             "if (typeof getDepValRate === 'function') { getDepValRate(); }",
             True

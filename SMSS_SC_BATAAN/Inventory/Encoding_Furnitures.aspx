@@ -422,25 +422,27 @@ function formatCurrency(amount) {
                                         <fieldset style="width:90%;">
                                             <legend class="column_LeftBold">Acquisition :</legend>
                                         <table >
- <tr>
-                                     <td  class="column_RightBold"><span class="required-label">Acquisition Date :</span></td>
-                                    <td class="column_Left" style="width:100px;">
-                                        <asp:Label ID="Label1" runat="server"></asp:Label>
-                                        <asp:TextBox ID="txtEAcqDate" runat="server" AutoPostBack="true"  CssClass="txtbox_Var" OnTextChanged="txtEAcqDate_TextChanged" onchange="NoOfYears(this.value); __doPostBack(this.name, '');" Width="140px"  ></asp:TextBox>
-                                        <cc1:CalendarExtender ID="CalendarExtender1" runat="server" TargetControlID="txtEAcqDate" PopupButtonID="txtEAcqDate"></cc1:CalendarExtender>
+                                        <tr>
+                                             <td  class="column_RightBold" style="vertical-align: top; padding-top: 5px;"><span class="required-label">Acquisition Date :</span></td>
+                                            <td class="column_Left" style="width:100px; vertical-align: top;">
+                                                <asp:Label ID="Label1" runat="server"></asp:Label>
+                                                <asp:TextBox ID="txtEAcqDate" runat="server" AutoPostBack="true"  CssClass="txtbox_Var" OnTextChanged="txtEAcqDate_TextChanged" onchange="NoOfYears(this.value); __doPostBack(this.name, '');" Width="140px"  ></asp:TextBox>
+                                                <cc1:CalendarExtender ID="CalendarExtender1" runat="server" TargetControlID="txtEAcqDate" PopupButtonID="txtEAcqDate"></cc1:CalendarExtender>
 
 
-                                        &nbsp;(MM/DD/YYYY)</td>
-                                   <td class="column_RightBold" >Market Value :
-                                    </td>
-                                    <td class="column_Left" >
-                                        <asp:Label ID="Label3" runat="server"></asp:Label>
-                                        <asp:TextBox ID="txtEMarketValue" AutoPostBack="true"  runat="server" CssClass="txtboxAmount" Width="140px" Onkeyup="javascript:this.value=Comma(this.value);" Onchange="this.value=formatCurrency(this.value);"></asp:TextBox>
+                                                &nbsp;(MM/DD/YYYY)
+                                                <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
+                                            </td>
+                                           <td class="column_RightBold" style="vertical-align: top; padding-top: 5px;">Market Value :
+                                            </td>
+                                            <td class="column_Left" style="vertical-align: top;">
+                                                <asp:Label ID="Label3" runat="server"></asp:Label>
+                                                <asp:TextBox ID="txtEMarketValue" AutoPostBack="true"  runat="server" CssClass="txtboxAmount" Width="140px" Onkeyup="javascript:this.value=Comma(this.value);" Onchange="this.value=formatCurrency(this.value);"></asp:TextBox>
 
-                                    </td>
-                                    
-                                    
-                                </tr>
+                                            </td>
+
+
+                                        </tr>
                                 <tr>
                                     
                                     <td class="column_RightBold" ><span class="required-label">Acquisition Cost :</span></td>

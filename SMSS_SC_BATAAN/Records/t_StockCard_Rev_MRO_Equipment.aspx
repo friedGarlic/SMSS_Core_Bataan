@@ -194,15 +194,16 @@
 
                                                     <table>
                                                         <tr>
-                                                            <td class="column_RightBold" style="width: 125px"><span class="required-label">Acquisition Date :</span></td>
-                                                            <td class="column_Left" style="width: 100px;">
-                                                                <asp:TextBox ID="txtEquipmentAcqDate" runat="server" CssClass="txtbox_Var"   onchange="return NoOfYears(this.value);" Width="140px"></asp:TextBox>
+                                                            <td class="column_RightBold" style="width: 125px; vertical-align: top; padding-top: 5px;"><span class="required-label">Acquisition Date :</span></td>
+                                                            <td class="column_Left" style="width: 100px; vertical-align: top;">
+                                                                <asp:TextBox ID="txtEquipmentAcqDate" runat="server" AutoPostBack="True" CssClass="txtbox_Var" OnTextChanged="txtEquipmentAcqDate_TextChanged" onchange="if (typeof NoOfYears === 'function') { NoOfYears(this.value); }" Width="140px"></asp:TextBox>
+                                                                <asp:Label ID="lblDateNote" runat="server" Text="Note: " Visible="false" ForeColor="Red" Style="display: block; font-size: 11px; margin-top: 3px;"></asp:Label>
                                                                 <cc1:CalendarExtender ID="CalendarExtenderAcqDate" runat="server" TargetControlID="txtEquipmentAcqDate" PopupButtonID="txtEquipmentAcqDate"></cc1:CalendarExtender>
-                                                                &nbsp;(MM/DD/YYYY)
+
                                                             </td>
 
-                                                            <td class="column_RightBold">Market Value :</td>
-                                                            <td class="column_Left">
+                                                            <td class="column_RightBold" style="vertical-align: top; padding-top: 5px;">Market Value :</td>
+                                                            <td class="column_Left" style="vertical-align: top;">
                                                                 <asp:TextBox ID="txtEquipmentMarketValue" runat="server" AutoPostBack="True"  CssClass="txtboxAmount"
                                                                     Onkeyup="javascript:this.value=Comma(this.value);" Onchange="this.value=formatCurrency(this.value);" Width="140px"></asp:TextBox>
                                                             </td>

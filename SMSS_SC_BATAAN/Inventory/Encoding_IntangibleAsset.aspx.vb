@@ -142,6 +142,8 @@ Partial Class Inventory_Encoding_IntangibleAsset
 
     Private Sub ClearItemDesc()
 
+        lblDateNote.Visible = False
+
         ddName.Items.Clear()
 
         ddName.Items.Insert(
@@ -341,6 +343,8 @@ Partial Class Inventory_Encoding_IntangibleAsset
 
     Public Sub loadEquipmentLedger()
 
+        lblDateNote.Visible = False
+
         Dim itemID As Long = 0
 
         If ddName.SelectedValue IsNot Nothing AndAlso
@@ -388,10 +392,12 @@ Partial Class Inventory_Encoding_IntangibleAsset
         )
 
             dtAccount = objDerived.GetDataTable(
-            "EXEC AMS.PropertyLedger '" &
-            itemID & "'",
-            CommandType.Text
-        )
+                "EXEC AMS.PropertyLedger '" &
+                itemID & "'",
+                CommandType.Text
+                )
+
+            CheckPropertyLedger(dtAccount)
 
         Else
 
@@ -420,6 +426,57 @@ Partial Class Inventory_Encoding_IntangibleAsset
         grdLedger1.DataBind()
 
     End Sub
+
+
+    Private Sub CheckPropertyLedger(ByVal dtAccount As DataTable)
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(ddName.SelectedValue) OrElse ddName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+    Private Function CheckPropertyLedgerDate(ByVal itemID As Integer, ByRef acqDate As DateTime) As Boolean
+
+        Dim dtAccount As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[PropertyLedger] '" & itemID & "'",
+        CommandType.Text
+         )
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            Return False
+        End If
+
+        If IsDBNull(dtAccount.Rows(0)("dDate")) Then
+            Return False
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtAccount.Rows(0)("dDate"))
+
+        If acqDate.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtAcquisitionDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+            acqDate = ledgerDate.Date
+
+            Return True
+        End If
+
+        Return False
+
+    End Function
+
+
+
 
     Private Function ValidateIntangibleSelections() As Boolean
 
@@ -2241,8 +2298,6 @@ Partial Class Inventory_Encoding_IntangibleAsset
             Exit Sub
         End If
 
-        Dim acqYear As Integer = acqDate.Year
-
         ' Resolve the selected Item_ID from the Name dropdown (ddName).
         Dim itemID As Integer = 0
         If Not Integer.TryParse(Convert.ToString(ddName.SelectedValue), itemID) Then
@@ -2252,6 +2307,10 @@ Partial Class Inventory_Encoding_IntangibleAsset
         If itemID = 0 Then
             Exit Sub
         End If
+
+        Dim dateCorrected As Boolean = CheckPropertyLedgerDate(itemID, acqDate)
+
+        Dim acqYear As Integer = acqDate.Year
 
         ' Default to 0.00 — this is what the field shows when the year-specific
         ' value cannot be found (no row, no column, DBNull, or non-numeric).
@@ -2295,6 +2354,7 @@ Partial Class Inventory_Encoding_IntangibleAsset
             Me,
             Me.GetType(),
             "RecalcDepreciationAfterDateChange_Intangible",
+            If(dateCorrected, "if (typeof NoOfYears === 'function') { NoOfYears(document.getElementById('" & txtAcquisitionDate.ClientID & "').value); } ", String.Empty) &
             "if (typeof getSalVal === 'function') { getSalVal(); } " &
             "if (typeof getDepValRate === 'function') { getDepValRate(); }",
             True

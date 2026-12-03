@@ -425,6 +425,7 @@ Partial Class Inventory_Encoding_Equipment
 
 
     Private Sub ClearItemDesc()
+        lblDateNote.Visible = False
         drpName.Items.Clear()
 
         drpName.Items.Insert(
@@ -447,9 +448,11 @@ Partial Class Inventory_Encoding_Equipment
 
     Private Sub LoadItemDesc()
 
+        lblDateNote.Visible = False
+
         If ddGlAccount.SelectedValue Is Nothing OrElse
-       ddGlAccount.SelectedValue = "" OrElse
-       ddGlAccount.SelectedValue = "0" Then
+   ddGlAccount.SelectedValue = "" OrElse
+   ddGlAccount.SelectedValue = "0" Then
 
             ClearItemDesc()
             Exit Sub
@@ -847,6 +850,8 @@ Partial Class Inventory_Encoding_Equipment
 
         End If
 
+        CheckPropertyLedger(dtAccount)
+
         If dtAccount Is Nothing Then
             dtAccount = createdatatableledger(9)
 
@@ -893,6 +898,54 @@ Partial Class Inventory_Encoding_Equipment
         btnSave.Enabled = itemID > 0
 
     End Sub
+
+    Private Sub CheckPropertyLedger(ByVal dtAccount As DataTable)
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(drpName.SelectedValue) OrElse drpName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+    Private Function CheckPropertyLedgerDate(ByVal itemID As Long, ByRef acqDate As DateTime) As Boolean
+
+        Dim dtAccount As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[PropertyLedger] '" & itemID & "'",
+        CommandType.Text
+         )
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            Return False
+        End If
+
+        If IsDBNull(dtAccount.Rows(0)("dDate")) Then
+            Return False
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtAccount.Rows(0)("dDate"))
+
+        If acqDate.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtEAcqDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+            acqDate = ledgerDate.Date
+
+            Return True
+        End If
+
+        Return False
+
+    End Function
+
 
     Public Function createdatatableledger(
     ByVal row As Integer
@@ -1192,17 +1245,19 @@ Partial Class Inventory_Encoding_Equipment
             Exit Sub
         End If
 
-        Dim acqYear As Integer = acqDate.Year
-
         ' Resolve the selected Item_ID from the Name dropdown.
-        Dim itemID As Integer = 0
-        If Not Integer.TryParse(Convert.ToString(drpName.SelectedValue), itemID) Then
+        Dim itemID As Long = 0
+        If Not Long.TryParse(Convert.ToString(drpName.SelectedValue), itemID) Then
             Exit Sub
         End If
 
-        If itemID = 0 Then
+        If itemID <= 0 Then
             Exit Sub
         End If
+
+        Dim dateCorrected As Boolean = CheckPropertyLedgerDate(itemID, acqDate)
+
+        Dim acqYear As Integer = acqDate.Year
 
         ' Default to 0.00 — this is what the field shows when the year-specific
         ' value cannot be found (no row, no column, DBNull, or non-numeric).
@@ -1246,6 +1301,7 @@ Partial Class Inventory_Encoding_Equipment
             Me,
             Me.GetType(),
             "RecalcDepreciationAfterDateChange",
+            If(dateCorrected, "if (typeof NoOfYears === 'function') { NoOfYears(document.getElementById('" & txtEAcqDate.ClientID & "').value); } ", String.Empty) &
             "if (typeof getSalVal === 'function') { getSalVal(); } " &
             "if (typeof getDepValRate === 'function') { getDepValRate(); }",
             True

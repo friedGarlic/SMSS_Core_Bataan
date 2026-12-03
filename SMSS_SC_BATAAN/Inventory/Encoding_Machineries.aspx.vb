@@ -262,6 +262,7 @@ Partial Class Inventory_Encoding_Machineries
 
 
     Private Sub ClearMachineryItems()
+        lblDateNote.Visible = False
         txtMachineryName.Items.Clear()
 
         txtMachineryName.Items.Insert(
@@ -441,6 +442,9 @@ Partial Class Inventory_Encoding_Machineries
         AddTrace("ddGA: " & ddGA.SelectedValue)
         AddTrace("txtMachineryName: " & txtMachineryName.SelectedValue)
 
+
+        CheckPropertyLedger(dtAccount)
+
         ''dtAccount = objDerived.GetDataTable("Exec [AMS].[PropertyLedger] '" & gvsearchproperty.SelectedDataKey("Item_ID") & "'", CommandType.Text)
 
         'If dtAccount.Rows.Count < 10 Then
@@ -450,6 +454,54 @@ Partial Class Inventory_Encoding_Machineries
         grdLedger1.DataSource = dtAccount
         grdLedger1.DataBind()
     End Sub
+
+    Private Sub CheckPropertyLedger(ByVal dtAccount As DataTable)
+
+        lblDateNote.Visible = False
+
+        If String.IsNullOrEmpty(txtMachineryName.SelectedValue) OrElse txtMachineryName.SelectedValue = "0" Then
+            Exit Sub
+        End If
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            lblDateNote.Text = "Note: No existing records found for this item. Please encode the oldest record first."
+            lblDateNote.Visible = True
+        Else
+            lblDateNote.Visible = False
+            Exit Sub
+        End If
+
+    End Sub
+
+    Private Function CheckPropertyLedgerDate(ByVal itemID As Integer, ByRef acqDate As DateTime) As Boolean
+
+        Dim dtAccount As DataTable = objDerived.GetDataTable(
+        "EXEC [AMS].[PropertyLedger] '" & itemID & "'",
+        CommandType.Text
+         )
+
+        If dtAccount Is Nothing OrElse dtAccount.Rows.Count = 0 Then
+            Return False
+        End If
+
+        If IsDBNull(dtAccount.Rows(0)("dDate")) Then
+            Return False
+        End If
+
+        Dim ledgerDate As Date = Convert.ToDateTime(dtAccount.Rows(0)("dDate"))
+
+        If acqDate.Date < ledgerDate.Date Then
+            MsgeBox.CreateMessageAlertInUpdatePanel(Me.UpdatePanel1, "You cannot select a date earlier than " & ledgerDate.ToString("MMMM dd, yyyy") & ", as this may cause inconsistencies with existing ledger records.")
+            txtEAcqDate.Text = ledgerDate.ToString("MM/dd/yyyy")
+            acqDate = ledgerDate.Date
+
+            Return True
+        End If
+
+        Return False
+
+    End Function
+
 
 
     Protected Sub txtMachineryName_SelectedIndexChanged(
@@ -508,8 +560,6 @@ Partial Class Inventory_Encoding_Machineries
             Exit Sub
         End If
 
-        Dim acqYear As Integer = acqDate.Year
-
         ' Resolve the selected Item_ID from the Name dropdown (txtMachineryName).
         Dim itemID As Integer = 0
         If Not Integer.TryParse(Convert.ToString(txtMachineryName.SelectedValue), itemID) Then
@@ -519,6 +569,10 @@ Partial Class Inventory_Encoding_Machineries
         If itemID = 0 Then
             Exit Sub
         End If
+
+        Dim dateCorrected As Boolean = CheckPropertyLedgerDate(itemID, acqDate)
+
+        Dim acqYear As Integer = acqDate.Year
 
         ' Default to 0.00 — this is what the field shows when the year-specific
         ' value cannot be found (no row, no column, DBNull, or non-numeric).
@@ -559,13 +613,14 @@ Partial Class Inventory_Encoding_Machineries
         ' the depreciation math), then Depreciation — matching the order used
         ' by the Onchange handler on the cost field itself.
         System.Web.UI.ScriptManager.RegisterStartupScript(
-            Me,
-            Me.GetType(),
-            "RecalcDepreciationAfterDateChange",
-            "if (typeof getSalVal === 'function') { getSalVal(); } " &
-            "if (typeof getDepValRate === 'function') { getDepValRate(); }",
-            True
-        )
+                Me,
+                Me.GetType(),
+                "RecalcDepreciationAfterDateChange",
+                If(dateCorrected, "if (typeof NoOfYears === 'function') { NoOfYears(document.getElementById('" & txtEAcqDate.ClientID & "').value); } ", String.Empty) &
+                "if (typeof getSalVal === 'function') { getSalVal(); } " &
+                "if (typeof getDepValRate === 'function') { getDepValRate(); }",
+                True
+            )
 
     End Sub
 
@@ -603,9 +658,11 @@ Partial Class Inventory_Encoding_Machineries
     ' === MACHINERY: Bind Items (txtMachineryName) from AMS.sp_ItemName_Encoding ===
     Public Sub BindMachineryItems()
 
+        lblDateNote.Visible = False
+
         If ddGA.SelectedValue Is Nothing OrElse
-       ddGA.SelectedValue = "" OrElse
-       ddGA.SelectedValue = "0" Then
+   ddGA.SelectedValue = "" OrElse
+   ddGA.SelectedValue = "0" Then
 
             ClearMachineryItems()
             Exit Sub
@@ -2035,6 +2092,7 @@ Partial Class Inventory_Encoding_Machineries
 
         'OPTIMIZE CODE
         txtMachineryName.SelectedIndex = 0
+        lblDateNote.Visible = False
         Dim textBoxes() As TextBox = {txtMachineryDescription, txtMachineryPowerInput, txtMachineryModel, txtMachineryQuantity, txtMachineryDimension, txtMachineryAreaCapacity, txtMachineryWarranty, txtContractor, txtContactPerson, txtCellphoneNo, txtEAcqDate, txtEMarketValue, txtEAcqCost, txtNoYears, txtUsefulLife, txtSalvageValue, txtRemarks, txtSpecification}
 
         For Each textBox As TextBox In textBoxes
